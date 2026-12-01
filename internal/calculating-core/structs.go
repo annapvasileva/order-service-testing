@@ -2,10 +2,13 @@ package calculatingcore
 
 import "uuid"
 
+type Tugric int
+type Gramm int
+
 type Item struct {
 	Id         uuid.UUID
-	Weight     int // в граммах
-	Price      int // допускаем, что он целый, тут без разницы
+	Weight     Gramm
+	Price      Tugric
 	PickupOnly bool
 }
 
@@ -22,5 +25,3 @@ const (
 	REMOTE     Zone = "REMOTE"
 	UNAVAIABLE Zone = "UNAVAILABLE"
 )
-
-type Price int
