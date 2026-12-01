@@ -1,5 +1,10 @@
 package calculatingcore
 
+import (
+	"context"
+	"uuid"
+)
+
 type ICalculatingCore interface {
-	CalculatePriceFromItems(items []Item) Price
+	CalculatePrice(id uuid.UUID, location Coordinates, items []Item, ctx context.Context) (Price, error)
 }
