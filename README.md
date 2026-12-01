@@ -1,4 +1,5 @@
-# order-service-testing
+# ЛР 6, Команда 3
+
 
 [Отчет команды](https://docs.google.com/document/d/1q3uz9_c_U-wU5x-qKnoy9TaDMt6_lSPQ/edit)
 
