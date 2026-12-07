@@ -33,8 +33,10 @@ type calculateCostRequest struct {
 }
 
 type costResponse struct {
-	ID   uuid.UUID   `json:"id"`
-	Cost core.Tugric `json:"cost"`
+	ID     uuid.UUID   `json:"id"`
+	Zone   core.Zone   `json:"zone"`
+	Weight core.Gramm  `json:"weight"`
+	Cost   core.Tugric `json:"cost"`
 }
 
 func (h *HttpAdapter) CalculateCost(w http.ResponseWriter, r *http.Request) {
@@ -69,6 +71,6 @@ func (h *HttpAdapter) CalculateCost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(costResponse{id, resultPrice})
+	json.NewEncoder(w).Encode(costResponse{id, resultPrice.Zone, resultPrice.Weight, resultPrice.Cost})
 	w.WriteHeader(http.StatusAccepted)
 }
