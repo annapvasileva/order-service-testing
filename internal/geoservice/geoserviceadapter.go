@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -49,10 +50,20 @@ func (c *Client) GetZoneFromCoords(latitude float64, longitude float64, ctx cont
 	}
 	defer resp.Body.Close()
 
-	var result zoneResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "", err
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%w: unexpected status %d", core.ErrGeoService, resp.StatusCode)
 	}
 
-	return core.Zone(result.Zone), nil
+	var result zoneResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("%w: decode response: %v", core.ErrGeoService, err)
+	}
+
+	zone := core.Zone(result.Zone)
+	switch zone {
+	case core.LOCAL, core.REGIONAL, core.REMOTE:
+		return zone, nil
+	default:
+		return "", fmt.Errorf("%w: unknown zone %q", core.ErrGeoService, result.Zone)
+	}
 }
