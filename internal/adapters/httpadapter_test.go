@@ -22,7 +22,7 @@ type MockCalculator struct {
 	gotItems []core.Item
 }
 
-func (m MockCalculator) CalculatePrice(id uuid.UUID, location core.Coordinates, items []core.Item, ctx context.Context) (core.Quote, error) {
+func (m *MockCalculator) CalculatePrice(id uuid.UUID, location core.Coordinates, items []core.Item, ctx context.Context) (core.Quote, error) {
 	m.called = true
 	m.gotID = id
 	m.gotLoc = location
