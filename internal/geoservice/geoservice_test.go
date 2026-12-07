@@ -164,3 +164,23 @@ func TestGetZoneFromCoords_ReturnsZoneFromResponse(t *testing.T) {
 		})
 	}
 }
+
+func TestGetZoneFromCoords_ReturnsErrGeoTimeoutWhenGeoServiceIsTooSlow(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(200 * time.Millisecond):
+		}
+	}))
+	defer srv.Close()
+
+	client := geoservice.NewClient(srv.URL, 50*time.Millisecond)
+
+	got, err := client.GetZoneFromCoords(55.75, 37.61, context.Background())
+	if !errors.Is(err, core.ErrGeoTimeout) {
+		t.Errorf("error = %v, want %v", err, core.ErrGeoTimeout)
+	}
+	if got != "" {
+		t.Errorf("zone = %q, want empty zone", got)
+	}
+}
