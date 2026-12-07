@@ -3,6 +3,7 @@ package geoservice_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -72,5 +73,60 @@ func TestGetZoneFromCoords_SendsContractRequestAndReturnsZone(t *testing.T) {
 	}
 	if n := requests.Load(); n != 1 {
 		t.Errorf("GeoService got %d requests, want 1", n)
+	}
+}
+
+func TestGetZoneFromCoords_ReturnsErrGeoServiceOnContractViolation(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   []byte
+	}{
+		{
+			name:   "bad coordinates rejected by GeoService",
+			status: http.StatusBadRequest,
+			body:   readFixture(t, "error_bad_coords.json"),
+		},
+		{
+			name:   "internal error",
+			status: http.StatusInternalServerError,
+			body:   []byte(`{"error": "internal error"}`),
+		},
+		{
+			name:   "unknown zone",
+			status: http.StatusOK,
+			body:   readFixture(t, "response_unknown_zone.json"),
+		},
+		{
+			name:   "missing zone field",
+			status: http.StatusOK,
+			body:   []byte(`{}`),
+		},
+		{
+			name:   "malformed json",
+			status: http.StatusOK,
+			body:   []byte(`{"zone":`),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tt.status)
+				_, _ = w.Write(tt.body)
+			}))
+			defer srv.Close()
+
+			client := geoservice.NewClient(srv.URL, time.Second)
+
+			got, err := client.GetZoneFromCoords(55.75, 37.61, context.Background())
+			if !errors.Is(err, core.ErrGeoService) {
+				t.Errorf("error = %v, want %v", err, core.ErrGeoService)
+			}
+			if got != "" {
+				t.Errorf("zone = %q, want empty zone", got)
+			}
+		})
 	}
 }
