@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"time"
 
@@ -27,6 +29,15 @@ type zoneResponse struct {
 	Zone string `json:"zone"`
 }
 
+func isTimeout(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+
+	var netErr net.Error
+	return errors.As(err, &netErr) && netErr.Timeout()
+}
+
 func NewClient(baseURL string, timeout time.Duration) *Client {
 	return &Client{baseURL: baseURL, timeout: timeout}
 }
@@ -46,7 +57,10 @@ func (c *Client) GetZoneFromCoords(latitude float64, longitude float64, ctx cont
 	httpClient := http.Client{Timeout: c.timeout}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return "", err
+		if isTimeout(err) {
+			return "", fmt.Errorf("%w: %v", core.ErrGeoTimeout, err)
+		}
+		return "", fmt.Errorf("%w: %v", core.ErrGeoService, err)
 	}
 	defer resp.Body.Close()
 
