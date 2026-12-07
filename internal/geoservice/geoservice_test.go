@@ -130,3 +130,37 @@ func TestGetZoneFromCoords_ReturnsErrGeoServiceOnContractViolation(t *testing.T)
 		})
 	}
 }
+
+func TestGetZoneFromCoords_ReturnsZoneFromResponse(t *testing.T) {
+	tests := []struct {
+		name    string
+		fixture string
+		want    core.Zone
+	}{
+		{name: "local", fixture: "response_local.json", want: core.LOCAL},
+		{name: "regional", fixture: "response_regional.json", want: core.REGIONAL},
+		{name: "remote", fixture: "response_remote.json", want: core.REMOTE},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			response := readFixture(t, tt.fixture)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				_, _ = w.Write(response)
+			}))
+			defer srv.Close()
+
+			client := geoservice.NewClient(srv.URL, time.Second)
+
+			got, err := client.GetZoneFromCoords(55.75, 37.61, context.Background())
+			if err != nil {
+				t.Fatalf("GetZoneFromCoords returned error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("zone = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
