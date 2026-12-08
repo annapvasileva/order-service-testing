@@ -1,6 +1,51 @@
 package calculatingcore
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
+	"uuid"
+)
+
+func TestCalculatePrice_RejectsZeroWeightItem(t *testing.T) {
+	tests := []struct {
+		name  string
+		items []Item
+	}{
+		{
+			name:  "first item has zero weight",
+			items: []Item{{Weight: 0, Price: 100}, {Weight: 1000, Price: 100}},
+		},
+		{
+			name:  "last item has zero weight",
+			items: []Item{{Weight: 1000, Price: 100}, {Weight: 0, Price: 100}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			geo := &validationGeoService{}
+			calculator := NewCalculatingCore(geo)
+			var id uuid.UUID
+
+			_, err := calculator.CalculatePrice(id, Coordinates{}, tt.items, context.Background())
+			if !errors.Is(err, ErrInvalidRequest) {
+				t.Errorf("CalculatePrice() error = %v, want %v", err, ErrInvalidRequest)
+			}
+			if geo.called {
+				t.Error("GeoService must not be called for an item with zero weight")
+			}
+		})
+	}
+}
+
+type validationGeoService struct {
+	called bool
+}
+
+func (g *validationGeoService) GetZoneFromCoords(_, _ float64, _ context.Context) (Zone, error) {
+	g.called = true
+	return LOCAL, nil
+}
 
 // Общий вес заказа равен сумме весов товаров в граммах.
 func TestTotalWeight(t *testing.T) {

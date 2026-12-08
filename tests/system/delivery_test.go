@@ -28,7 +28,6 @@ type quoteResponse struct {
 	Cost *int   `json:"cost"`
 }
 
-// S1: сумма цен нескольких товаров достигает порога бесплатной доставки LOCAL.
 func TestDeliveryQuote_LocalFreeDelivery(t *testing.T) {
 	server := newDeliveryServer(t, "LOCAL")
 	items := []orderItem{
@@ -61,6 +60,28 @@ func TestDeliveryQuote_WeightSurcharge(t *testing.T) {
 	if got := *withSurcharge.Cost - *base.Cost; got != 50 {
 		t.Errorf("cost increase from 5000 g to 5001 g = %d, want 50", got)
 	}
+}
+
+func TestDeliveryQuote_Overweight(t *testing.T) {
+	server := newDeliveryServer(t, "LOCAL")
+	items := []orderItem{
+		{ID: "22222222-2222-4222-8222-222222222222", Weight: 16000, Price: 100},
+		{ID: "33333333-3333-4333-8333-333333333333", Weight: 16000, Price: 100},
+	}
+
+	status, body := requestQuote(t, server, items)
+	requireRejectedQuote(t, status, body, "OVERWEIGHT", "shipment weight exceeds 30 kg")
+}
+
+func TestDeliveryQuote_PickupOnly(t *testing.T) {
+	server := newDeliveryServer(t, "LOCAL")
+	items := []orderItem{
+		{ID: "22222222-2222-4222-8222-222222222222", Weight: 1000, Price: 100},
+		{ID: "33333333-3333-4333-8333-333333333333", Weight: 2000, Price: 100, PickupOnly: true},
+	}
+
+	status, body := requestQuote(t, server, items)
+	requireRejectedQuote(t, status, body, "PICKUP_ONLY", "order contains pickup-only item")
 }
 
 func newDeliveryServer(t *testing.T, zone string) *httptest.Server {
@@ -132,4 +153,24 @@ func requireSuccessfulQuote(t *testing.T, status int, body []byte) quoteResponse
 		t.Fatalf("response must contain a non-null cost; body: %s", body)
 	}
 	return quote
+}
+
+func requireRejectedQuote(t *testing.T, status int, body []byte, wantCode, wantMessage string) {
+	t.Helper()
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("HTTP status = %d, want 422; body: %s", status, body)
+	}
+	var refusal struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(body, &refusal); err != nil {
+		t.Fatalf("decode refusal response: %v; body: %s", err, body)
+	}
+	if refusal.Code != wantCode {
+		t.Errorf("refusal code = %q, want %q", refusal.Code, wantCode)
+	}
+	if refusal.Message != wantMessage {
+		t.Errorf("refusal message = %q, want %q", refusal.Message, wantMessage)
+	}
 }
