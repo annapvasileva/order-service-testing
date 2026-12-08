@@ -14,8 +14,8 @@ import (
 type MockCalculator struct {
 }
 
-func (m MockCalculator) CalculatePrice(id uuid.UUID, location core.Coordinates, items []core.Item, ctx context.Context) (core.Tugric, error) {
-	return 67, nil
+func (m MockCalculator) CalculatePrice(id uuid.UUID, location core.Coordinates, items []core.Item, ctx context.Context) (core.Quote, error) {
+	return core.Quote{Zone: core.LOCAL, Weight: 420, Cost: 67}, nil
 }
 
 func main() {

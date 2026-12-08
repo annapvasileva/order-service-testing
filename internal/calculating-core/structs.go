@@ -19,6 +19,12 @@ type Coordinates struct {
 
 type Zone string
 
+type Quote struct {
+	Zone   Zone
+	Weight Gramm
+	Cost   Tugric
+}
+
 const (
 	LOCAL      Zone = "LOCAL"
 	REGIONAL   Zone = "REGIONAL"
