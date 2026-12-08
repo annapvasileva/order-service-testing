@@ -12,7 +12,7 @@ type CalculatingCore struct {
 
 func (c CalculatingCore) CalculatePrice(_ uuid.UUID, location Coordinates, items []Item, ctx context.Context) (Quote, error) {
 	for _, item := range items {
-		if item.Weight < 0 || item.Price < 0 {
+		if item.Weight <= 0 || item.Price < 0 {
 			return Quote{}, ErrInvalidRequest
 		}
 	}

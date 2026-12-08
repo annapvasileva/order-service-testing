@@ -67,5 +67,5 @@ PR в порядке разработки. Все изменения обяза�
 Итоговый коммит: `<hash>`
 
 ### CI/CD и ограничения
-CI/CD: не выполнялась / ссылка
+CI: [GitHub Actions](.github/workflows/go-tests.yml) запускает `go test -count=1 -v ./...` для всех четырёх уровней тестов при создании и обновлении PR, а также при push в `main`. Версия Go берётся из `go.mod`; внешний GeoService для тестов не нужен. Результат запуска после публикации изменений можно посмотреть во вкладке [Actions](https://github.com/annapvasileva/order-service-testing/actions).
 Известные проблемы: нет / описание
