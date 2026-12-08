@@ -76,8 +76,8 @@ PR в порядке слияния. Все изменения обязател�
 
 Итоговый коммит реализации: [`d69aa758b2562e00a339ebbcbfcc33aac25d2762`](https://github.com/annapvasileva/order-service-testing/commit/d69aa758b2562e00a339ebbcbfcc33aac25d2762).
 
-Итоговый коммит: `<hash>`
-
 ### CI/CD и ограничения
 CI: [GitHub Actions](.github/workflows/go-tests.yml) запускает `go test -count=1 -v ./...` для всех четырёх уровней тестов при создании и обновлении PR, а также при push в `main`. Версия Go берётся из `go.mod`; внешний GeoService для тестов не нужен. Результат запуска после публикации изменений можно посмотреть во вкладке [Actions](https://github.com/annapvasileva/order-service-testing/actions).
 Известные проблемы: нет
+
+![service](./service.png)
