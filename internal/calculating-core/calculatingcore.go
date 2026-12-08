@@ -2,7 +2,7 @@ package calculatingcore
 
 import (
 	"context"
-	"errors"
+	"math"
 	"uuid"
 )
 
@@ -10,8 +10,44 @@ type CalculatingCore struct {
 	geoAdapter IGeoService
 }
 
-func (c CalculatingCore) CalculatePrice(id uuid.UUID, location Coordinates, items []Item, ctx context.Context) (Tugric, error) {
-	return 0, errors.New("Not implemented")
+func (c CalculatingCore) CalculatePrice(_ uuid.UUID, location Coordinates, items []Item, ctx context.Context) (Quote, error) {
+	for _, item := range items {
+		if item.Weight < 0 || item.Price < 0 {
+			return Quote{}, ErrInvalidRequest
+		}
+	}
+	if hasPickupOnly(items) {
+		return Quote{}, ErrPickupOnly
+	}
+	weight := totalWeight(items)
+	if weight == 0 {
+		return Quote{}, ErrInvalidRequest
+	}
+	if isOverflow(weight) {
+		return Quote{}, ErrOverweight
+	}
+
+	zone, err := c.geoAdapter.GetZoneFromCoords(location.Latitude, location.Longitude, ctx)
+	if err != nil {
+		return Quote{}, err
+	}
+	var baseCost, freeFrom Tugric
+	switch zone {
+	case LOCAL:
+		baseCost, freeFrom = 300, 5000
+	case REGIONAL:
+		baseCost, freeFrom = 500, 8000
+	case REMOTE:
+		baseCost = 800
+	default:
+		return Quote{}, ErrGeoService
+	}
+
+	cost := baseCost + weightSurcharge(weight)
+	if freeFrom > 0 && orderValueAtLeast(items, freeFrom) {
+		cost = 0
+	}
+	return Quote{Zone: zone, Weight: weight, Cost: cost}, nil
 }
 
 func NewCalculatingCore(geoAdapter IGeoService) ICalculatingCore {
@@ -20,23 +56,45 @@ func NewCalculatingCore(geoAdapter IGeoService) ICalculatingCore {
 	}
 }
 
-// По идее приватные функции не должны возвращать error, типа они noexcept
-func totalWeight(items []Item) Gramm {
-	// Not implemented
-	return Gramm(0)
-}
-
-func weightSurcharge(weight Gramm) Tugric {
-	// Not implemented
-	return Tugric(0)
-}
-
-func isOverflow(weight Gramm) bool {
-	// Not implemented
+func orderValueAtLeast(items []Item, remaining Tugric) bool {
+	for _, item := range items {
+		if item.Price >= remaining {
+			return true
+		}
+		remaining -= item.Price
+	}
 	return false
 }
 
+func totalWeight(items []Item) Gramm {
+	var weight Gramm
+	for _, item := range items {
+		if item.Weight > math.MaxInt-weight {
+			return math.MaxInt
+		}
+		weight += item.Weight
+	}
+	return weight
+}
+
+func weightSurcharge(weight Gramm) Tugric {
+	const includedWeight Gramm = 5000
+	if weight <= includedWeight {
+		return 0
+	}
+	extraKilograms := (weight - includedWeight + 999) / 1000
+	return Tugric(extraKilograms) * 50
+}
+
+func isOverflow(weight Gramm) bool {
+	return weight > 30_000
+}
+
 func hasPickupOnly(items []Item) bool {
-	// Not implemeted
+	for _, item := range items {
+		if item.PickupOnly {
+			return true
+		}
+	}
 	return false
 }
