@@ -53,7 +53,7 @@ go test ./...
 |---|---|---|---|
 | Unit | ... | ... | ... |
 | API | ... | ... | ... |
-| Contract | ... | ... | ... |
+| Contract | `internal/geoservice/geoserviceadapter_test.go` (C1-C4); C5/C6 – `internal/adapters/httpadapter_test.go` | `go test ./internal/geoservice/...` | Исходящий контракт с GeoService: формат запроса/ответа, нарушения контракта, таймаут. Входящий контракт API (успех/отказ) закрыт API-тестами |
 | System | ... | ... | ... |
 
 ### Пулл-реквесты и TDD
@@ -61,7 +61,7 @@ PR в порядке разработки. Все изменения обяза�
 
 | PR | Что сделано | Пример TDD-цикла |
 |---|---|---|
-| PR 1 | ... | Red --> Green --> Refactor |
+| [PR 1](https://github.com/annapvasileva/order-service-testing/pull/1) | Клиент GeoService, geostub, contract-тесты C1-C4 | [Red](https://github.com/annapvasileva/order-service-testing/commit/971ee11) --> [Green](https://github.com/annapvasileva/order-service-testing/commit/8cd951a) --> [Refactor](https://github.com/annapvasileva/order-service-testing/commit/ecb8210) |
 | ... | ... | ... |
 
 Итоговый коммит: `<hash>`
